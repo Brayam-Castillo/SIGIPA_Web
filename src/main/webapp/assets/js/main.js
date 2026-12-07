@@ -431,7 +431,7 @@ if (panelAlertas) {
     const listaAlertas = document.querySelector("#lista-alertas");
     const notaInventario = document.querySelector("#nota-inventario");
 
-    const claveAlertas = "sigipa_inventario_demo";
+    const urlInventario = new URL("../../inventario", window.location.href);
     const unidadesAlertas = {
         kg: "kg",
         l: "L",
@@ -444,15 +444,35 @@ if (panelAlertas) {
         });
     }
 
-    function actualizarAlertas() {
+    async function actualizarAlertas() {
         listaAlertas.replaceChildren();
         estadoAlertas.className = "";
         estadoAlertas.textContent = "";
         notaInventario.textContent = "";
 
         try {
-            const datos = localStorage.getItem(claveAlertas);
-            const insumos = datos === null ? [] : JSON.parse(datos);
+            const respuesta = await fetch(urlInventario, {
+                headers: {Accept: "application/json"},
+                cache: "no-store"
+            });
+
+            if (!respuesta.ok) {
+                throw new Error("No se pudo consultar el inventario.");
+            }
+
+            const datos = await respuesta.json();
+
+            if (!Array.isArray(datos)) {
+                throw new Error("La respuesta del servidor no es válida.");
+            }
+
+            const insumos = datos.map(insumo => ({
+                    nombre: insumo.nombreInsumo,
+                    cantidad: insumo.cantidadDisponible,
+                    minimo: insumo.nivelMinimo,
+                    unidad: String(insumo.unidad).toLowerCase()
+                }));
+
 
             if (!Array.isArray(insumos)) {
                 throw new Error("El inventario no tiene el formato esperado.");
@@ -528,7 +548,7 @@ if (panelAlertas) {
             }
 
             notaInventario.textContent =
-                    "Datos de demostración · Última consulta: " +
+                    "Datos de MariaDB · Última consulta: " +
                     new Date().toLocaleString("es-CO");
         } catch (error) {
             listaAlertas.replaceChildren();
@@ -544,12 +564,6 @@ if (panelAlertas) {
 
     window.addEventListener("pageshow", function (evento) {
         if (evento.persisted) {
-            actualizarAlertas();
-        }
-    });
-
-    window.addEventListener("storage", function (evento) {
-        if (evento.key === claveAlertas || evento.key === null) {
             actualizarAlertas();
         }
     });
