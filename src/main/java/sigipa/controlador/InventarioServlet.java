@@ -1,5 +1,6 @@
 package sigipa.controlador;
 
+import jakarta.servlet.http.HttpSession;
 import com.google.gson.Gson;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -71,6 +72,41 @@ public class InventarioServlet extends HttpServlet {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         response.setHeader("Cache-Control", "no-store");
+
+// Verificar que exista una sesión autenticada.
+        HttpSession sesion = request.getSession(false);
+
+        if (sesion == null || sesion.getAttribute("idUsuario") == null) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.getWriter().write(gson.toJson(Map.of(
+                    "mensaje", "Debe iniciar sesión."
+            )));
+            return;
+        }
+
+// Solo el supervisor puede modificar el inventario.
+        if (!Integer.valueOf(2).equals(sesion.getAttribute("idRol"))) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.getWriter().write(gson.toJson(Map.of(
+                    "mensaje", "No tiene permisos para modificar el inventario."
+            )));
+            return;
+        }
+
+// Validar el token CSRF.
+        Object tokenSesion = sesion.getAttribute("tokenCsrf");
+        String tokenEnviado = request.getHeader("X-CSRF-Token");
+
+        if (!(tokenSesion instanceof String)
+                || tokenEnviado == null
+                || !tokenSesion.equals(tokenEnviado)) {
+
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.getWriter().write(gson.toJson(Map.of(
+                    "mensaje", "La solicitud no es válida."
+            )));
+            return;
+        }
 
         String mensaje;
 

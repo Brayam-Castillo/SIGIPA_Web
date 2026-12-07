@@ -199,7 +199,10 @@
         try {
             const respuesta = await fetch(url, {
                 method: "POST",
-                headers: {Accept: "application/json"},
+                headers: {
+                    Accept: "application/json",
+                    "X-CSRF-Token": sessionStorage.getItem("tokenCsrf") || ""
+                },
                 body: datos
             });
 
@@ -259,7 +262,10 @@
         try {
             const respuesta = await fetch(url, {
                 method: "POST",
-                headers: {Accept: "application/json"},
+                headers: {
+                    Accept: "application/json",
+                    "X-CSRF-Token": sessionStorage.getItem("tokenCsrf") || ""
+                },
                 body: datos
             });
 
